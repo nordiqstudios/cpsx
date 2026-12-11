@@ -1,0 +1,373 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPS Tester</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #10131f;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    width: 90%;
+    max-width: 550px;
+    text-align: center;
+    background: #1c2133;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px #0008;
+}
+
+h1 {
+    color: #55d6ff;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #aab3c9;
+    margin-bottom: 25px;
+}
+
+.settings {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.settings button {
+    background: #303951;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.settings button.active {
+    background: #00a9e8;
+}
+
+#clickArea {
+    background: #252e45;
+    border: 3px dashed #55d6ff;
+    border-radius: 15px;
+    padding: 55px 15px;
+    cursor: pointer;
+    user-select: none;
+    transition: 0.1s;
+}
+
+#clickArea:active {
+    background: #087da8;
+    transform: scale(0.98);
+}
+
+#clickArea h2 {
+    font-size: 30px;
+    margin: 0 0 10px;
+}
+
+#clickArea p {
+    color: #b7c4da;
+    margin: 0;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.stat {
+    background: #252e45;
+    padding: 15px 5px;
+    border-radius: 12px;
+}
+
+.stat h3 {
+    color: #55d6ff;
+    margin: 0;
+    font-size: 25px;
+}
+
+.stat p {
+    color: #aab3c9;
+    margin: 5px 0 0;
+    font-size: 13px;
+}
+
+#timer {
+    font-size: 35px;
+    color: #55d6ff;
+    margin: 20px 0;
+    font-weight: bold;
+}
+
+#message {
+    color: #aab3c9;
+    margin-top: 20px;
+    min-height: 20px;
+}
+
+#reset {
+    margin-top: 20px;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 10px;
+    background: #e04b68;
+    color: white;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+footer {
+    color: #77839c;
+    font-size: 12px;
+    margin-top: 25px;
+}
+</style>
+<style>
+/* Styles for the starter page. They only apply to its own classes. */
+.hello-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f5f2ed;
+  color: #1b1817;
+}
+
+.hello-card {
+  max-width: 28rem;
+  margin: 1.5rem;
+  padding: 2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+
+.hello-card h1 {
+  margin-top: 0;
+  color: #c2560c;
+}
+
+.hello-card button {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: #fe9615;
+  color: #1b1817;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>
+      CPS TESTER</h1>
+    <p class="subtitle">Test your clicking speed!</p>
+
+    <h3>Select Test Duration</h3>
+
+    <div class="settings">
+        <button class="active" onclick="setDuration(1, this)">1 Second</button>
+        <button onclick="setDuration(5, this)">5 Seconds</button>
+        <button onclick="setDuration(10, this)">10 Seconds</button>
+        <button onclick="setDuration(30, this)">30 Seconds</button>
+    </div>
+
+    <div id="timer">0.0s</div>
+
+    <div id="clickArea" onclick="handleClick()">
+        <h2>CLICK HERE!</h2>
+        <p>Click as fast as you can</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <h3 id="clicks">0</h3>
+            <p>Total Clicks</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="cps">0.00</h3>
+            <p>Current CPS</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="best">0.00</h3>
+            <p>Best CPS</p>
+        </div>
+    </div>
+
+    <p id="message">Choose a duration and start clicking!</p>
+
+    <button id="reset" onclick="resetTest()">Reset Test</button>
+
+    <footer>
+        CPS Tester · Clicks Per Second
+    </footer>
+
+</div>
+
+<script>
+let duration = 1;
+let clicks = 0;
+let started = false;
+let finished = false;
+let startTime = 0;
+let timerInterval = null;
+
+let best = Number(localStorage.getItem("bestCPS")) || 0;
+
+document.getElementById("best").textContent = best.toFixed(2);
+
+function setDuration(seconds, button) {
+    duration = seconds;
+
+    document.querySelectorAll(".settings button")
+        .forEach(btn => btn.classList.remove("active"));
+
+    button.classList.add("active");
+
+    resetTest();
+}
+
+function handleClick() {
+    if (finished) return;
+
+    if (!started) {
+        started = true;
+        startTime = Date.now();
+
+        document.getElementById("message").textContent =
+            "Keep clicking!";
+
+        timerInterval = setInterval(updateTimer, 50);
+    }
+
+    clicks++;
+
+    document.getElementById("clicks").textContent = clicks;
+
+    updateCPS();
+
+    if (Date.now() - startTime >= duration * 1000) {
+        finishTest();
+    }
+}
+
+function updateTimer() {
+    let elapsed = (Date.now() - startTime) / 1000;
+    let remaining = Math.max(0, duration - elapsed);
+
+    document.getElementById("timer").textContent =
+        remaining.toFixed(1) + "s";
+
+    updateCPS();
+
+    if (remaining <= 0) {
+        finishTest();
+    }
+}
+
+function updateCPS() {
+    if (!started) return;
+
+    let elapsed = (Date.now() - startTime) / 1000;
+
+    if (elapsed > 0) {
+        let currentCPS = clicks / elapsed;
+
+        document.getElementById("cps").textContent =
+            currentCPS.toFixed(2);
+    }
+}
+
+function finishTest() {
+    if (finished) return;
+
+    finished = true;
+    clearInterval(timerInterval);
+
+    let finalCPS = clicks / duration;
+
+    document.getElementById("timer").textContent = "0.0s";
+    document.getElementById("cps").textContent =
+        finalCPS.toFixed(2);
+
+    if (finalCPS > best) {
+        best = finalCPS;
+
+        localStorage.setItem("bestCPS", best);
+
+        document.getElementById("best").textContent =
+            best.toFixed(2);
+
+        document.getElementById("message").textContent =
+            "New Personal Best!";
+    } else {
+        document.getElementById("message").textContent =
+            "Test completed! Your score: " +
+            finalCPS.toFixed(2) + " CPS";
+    }
+}
+
+function resetTest() {
+    clearInterval(timerInterval);
+
+    clicks = 0;
+    started = false;
+    finished = false;
+
+    document.getElementById("clicks").textContent = "0";
+    document.getElementById("cps").textContent = "0.00";
+    document.getElementById("timer").textContent =
+        duration.toFixed(1) + "s";
+
+    document.getElementById("message").textContent =
+        "Choose a duration and start clicking!";
+}
+</script>
+
+<script>
+// Script for the starter page. It does nothing if the button isn't there.
+const button = document.getElementById('greet');
+const message = document.getElementById('message');
+let clicks = 0;
+
+if (button && message) {
+  button.addEventListener('click', () => {
+    clicks += 1;
+    message.textContent = `Hello! You clicked ${clicks} time${clicks === 1 ? '' : 's'}.`;
+    console.log('Button clicked', clicks);
+  });
+}
+
+</script>
+</body>
+</html>
